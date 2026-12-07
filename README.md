@@ -1,5 +1,7 @@
 # App Review Analysis: Your App vs Competitors
 
+🥉 3rd place at Apify's **AI Tools that Earn** hackathon (Bengaluru, Nov 2026). Run it on the [Apify Store](https://apify.com/kuheli7/app-review-battlecard).
+
 **Where are your competitors' users angry this week, and where are yours?** Give it your app and 1 to 3 competitor apps. It reads the latest Google Play (or App Store) reviews, sorts every recent 1–2★ review into a complaint theme, and returns one **battlecard**: opportunities, threats, issues to fix first and real quotes. A run takes about 15 seconds.
 
 **Cost per run:** $0.49 per battlecard, plus the AI usage that Apify's OpenRouter Actor bills to your own Apify account. In our runs that was about **$0.04** for 2 apps on Apify's free plan. On paid plans it should be under 1 cent (estimated, not measured). No API key needed. A run that fails saves no battlecard, so the $0.49 isn't charged.
@@ -212,6 +214,22 @@ Reading and sorting 1,000 reviews by hand takes hours. A weekly battlecard costs
 - Headlines and messages are AI-written drafts based on the numbers and quotes. Check any claim about your own product before you publish it.
 - Reviewer names and avatars are never stored. Quotes containing abusive language are skipped.
 - Issue counts overlap: one review can mention several issues. The complaint mix table uses each review's main complaint only.
+
+## How it's built
+
+TypeScript on Node.js 22, packaged as an Apify Actor. The rule that shapes the code: the AI labels reviews and writes a few short lines, and code computes everything else.
+
+| File | What it does |
+|---|---|
+| `src/main.ts` | The run: reads the input, finds the apps, fetches reviews, calls the analysis and saves the reports. A failed run saves no battlecard, so it isn't charged. |
+| `src/play.ts`, `src/apple.ts` | Google Play (via `google-play-scraper`) and App Store (iTunes lookup and the public reviews feed): find an app, fetch its newest reviews. |
+| `src/match.ts` | Decides which store app a typed name means ("GPay" finds Google Pay). |
+| `src/llm.ts` | AI calls through Apify's OpenRouter Actor: labels reviews by theme, names issues, writes short copy. |
+| `src/analysis.ts` | Every number: star mix, theme shares, gaps and their confidence (two-proportion test), reply rates. |
+| `src/copy.ts` | The verdict and card text, written in code. Checks each AI line and swaps in a template when one fails. |
+| `src/report.ts`, `src/report_studio.ts` | The HTML report (two layouts) and the Markdown version. |
+
+`npm test` runs the Vitest unit tests for the analysis, copy checks, name matching and reports. They need no network. Saved outputs from the test runs are in `test-runs/`.
 
 ## Run it yourself
 
